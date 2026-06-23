@@ -20,7 +20,11 @@ pg_ctl -D /opt/homebrew/var/postgresql@16 status >/dev/null 2>&1 || \
 echo "▶ Запускаю Streamlit на 0.0.0.0:$PORT…"
 pkill -f "streamlit run" 2>/dev/null || true
 sleep 1
-nohup "$PY" run dashboard/app.py > /tmp/streamlit.log 2>&1 &
+# Сетевые настройки задаём ФЛАГАМИ (а не в config.toml, чтобы не сломать облачный деплой)
+nohup "$PY" run dashboard/app.py \
+  --server.address 0.0.0.0 --server.port "$PORT" --server.headless true \
+  --server.enableCORS false --server.enableXsrfProtection false \
+  > /tmp/streamlit.log 2>&1 &
 sleep 5
 
 LAN_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo "<ваш-ip>")

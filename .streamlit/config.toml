@@ -1,9 +1,6 @@
-[server]
-address = "0.0.0.0"
-port = 8765
-headless = true
-enableCORS = false
-enableXsrfProtection = false
+# ВНИМАНИЕ: секцию [server] здесь НЕ держим — Streamlit Community Cloud сам управляет
+# портом/адресом/прокси, и наши server-настройки (port/address/CORS/XSRF) ломают деплой.
+# Локальные сетевые настройки (LAN/туннель) задаются флагами в run_dashboard.sh.
 
 [browser]
 gatherUsageStats = false
