@@ -1,0 +1,8 @@
+# Зависимости приложения (дашборд). Их ставит Streamlit Community Cloud.
+# Данные читаются из встроенного SQLite-снимка, поэтому драйвер PostgreSQL не нужен.
+streamlit
+pandas
+numpy
+scipy
+SQLAlchemy
+python-dotenv

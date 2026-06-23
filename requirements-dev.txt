@@ -1,0 +1,8 @@
+# Зависимости для подготовки данных (коллекторы + PostgreSQL + экспорт в SQLite).
+# Нужны только локально, для деплоя дашборда не требуются.
+-r requirements.txt
+requests
+beautifulsoup4
+openpyxl
+xlrd
+psycopg2-binary

@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dsm_user
+      POSTGRES_PASSWORD: dsm_password
+      POSTGRES_DB: dsm_market
+    ports:
+      - "5432:5432"
+    volumes:
+      - dsm_pgdata:/var/lib/postgresql/data
+
+volumes:
+  dsm_pgdata:

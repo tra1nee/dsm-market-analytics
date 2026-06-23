@@ -1,0 +1,18 @@
+# Окружение / секреты
+.venv/
+.env
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Сырые выгрузки Росстата (тяжёлые, ~130 МБ) — НЕ коммитим.
+# Опубликованный снимок данных лежит в data/dsm_market.sqlite (коммитится).
+data/raw/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Локальные настройки Claude Code
+.claude/
