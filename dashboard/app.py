@@ -442,6 +442,70 @@ def offer_products() -> pd.DataFrame:
     return df.sort_values(["category", "producer", "product"])
 
 
+@st.cache_data(ttl=600)
+def offers_full() -> pd.DataFrame:
+    """Все предложения, склеенные с товаром (бренд/категория), площадкой (тип) и ₽/кг."""
+    o = table("product_offers")
+    mp = merged_products()[["id", "name", "producer", "category"]].rename(
+        columns={"id": "product_id", "name": "product"})
+    sp = table("sales_platforms")[["id", "platform_type"]].rename(columns={"id": "platform_id"})
+    df = o.merge(mp, on="product_id").merge(sp, on="platform_id")
+    df["pricekg"] = df["price_rub"] / df["package_kg"]
+    return df
+
+
+def render_category_comparison():
+    """Блок: сравнение внутри одной категории между брендами и их товарами."""
+    st.divider()
+    st.subheader("Сравнение в категории: бренды и товары")
+    full = offers_full()
+    cats = sorted(full["category"].dropna().unique())
+    c1, c2 = st.columns(2)
+    cat = c1.selectbox("Категория для сравнения", cats, key="cmp_cat")
+    ptype = c2.radio("Площадки", ["Все", "Маркетплейсы", "Дилеры"], horizontal=True, key="cmp_pt")
+
+    sub = full[(full["category"] == cat) & full["price_rub"].notna()]
+    if ptype == "Маркетплейсы":
+        sub = sub[sub["platform_type"] == "marketplace"]
+    elif ptype == "Дилеры":
+        sub = sub[sub["platform_type"] == "dealer"]
+    if sub.empty:
+        st.info("Нет предложений по этому срезу.")
+        return
+
+    # Агрегаты по товарам (усреднение по выбранным площадкам)
+    per_prod = sub.groupby(["producer", "product"]).agg(
+        ср_цена=("pricekg", "mean"), мин_цена=("pricekg", "min"),
+        рейтинг=("rating", "mean"), отзывов=("reviews_count", "sum")).reset_index()
+
+    st.caption(f"Категория «{cat}»: {per_prod['producer'].nunique()} брендов, "
+               f"{len(per_prod)} товаров. Цена усреднена по выбранным площадкам.")
+
+    # График: ₽/кг по товарам, цвет = бренд (имена колонок без точек — иначе Vega пустой график)
+    chart = per_prod.rename(columns={"producer": "Бренд", "product": "Товар", "ср_цена": "рубкг"})
+    st.bar_chart(chart.sort_values("рубкг"), x="Товар", y="рубкг", color="Бренд",
+                 horizontal=True, x_label="средняя ₽/кг", y_label="")
+
+    # Таблица по товарам
+    tbl = per_prod.rename(columns={
+        "producer": "Бренд", "product": "Товар", "ср_цена": "Ср. ₽/кг",
+        "мин_цена": "Мин ₽/кг", "рейтинг": "Ср. рейтинг", "отзывов": "Отзывов"})
+    st.dataframe(
+        tbl.sort_values("Ср. ₽/кг").style.format(
+            {"Ср. ₽/кг": "{:.1f}", "Мин ₽/кг": "{:.1f}", "Ср. рейтинг": "{:.2f}", "Отзывов": "{:.0f}"}),
+        width="stretch", hide_index=True)
+
+    # Свод по брендам
+    st.markdown("**Свод по брендам в категории**")
+    per_brand = sub.groupby("producer").agg(
+        ср_цена=("pricekg", "mean"), ср_рейтинг=("rating", "mean"),
+        товаров=("product", "nunique")).reset_index().rename(columns={
+            "producer": "Бренд", "ср_цена": "Ср. ₽/кг", "ср_рейтинг": "Ср. рейтинг", "товаров": "Товаров"})
+    st.dataframe(
+        per_brand.sort_values("Ср. ₽/кг").style.format({"Ср. ₽/кг": "{:.1f}", "Ср. рейтинг": "{:.2f}"}),
+        width="stretch", hide_index=True)
+
+
 def render_offers():
     st.title("Цены и оценки клиентов по площадкам продаж")
     st.caption("⚠️ Данные иллюстративные (репрезентативный снимок, не live): маркетплейсы и "
@@ -534,6 +598,8 @@ def render_offers():
     st.caption("Маркетплейсы обычно дороже за кг, но с большим числом отзывов; сети-дилеры — "
                "дешевле; производитель часто не продаёт напрямую (цена отсутствует). "
                "Сравнение цен между товарами усреднено грубо (разные категории).")
+
+    render_category_comparison()
 
 
 # --------------------------------------------------------------------------- #
